@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#14201f">
 <title>Cooking Stars Intervall</title>
 <style>
-:root{--bg:#eef2f0;--card:#fff;--ink:#14201f;--mut:#566663;--line:#cfd9d6;--soft:#dde6e3;--tgt:#b8430f;--act:#0b6b63;--on:#fff;--bar:#b9c9c4;--bad:#a8201a}
-@media(prefers-color-scheme:dark){:root{--bg:#101918;--card:#182423;--ink:#edf3f1;--mut:#9db0ac;--line:#2f403d;--soft:#233331;--tgt:#ff9a5c;--act:#5fd3c4;--on:#101918;--bar:#3d5450;--bad:#ff8f85}}
+:root{--bg:#eef2f0;--card:#fff;--ink:#14201f;--mut:#566663;--line:#cfd9d6;--soft:#dde6e3;--tgt:#b8430f;--act:#0b6b63;--on:#fff;--bar:#b9c9c4;--adj:#eab596;--bad:#a8201a}
+@media(prefers-color-scheme:dark){:root{--bg:#101918;--card:#182423;--ink:#edf3f1;--mut:#9db0ac;--line:#2f403d;--soft:#233331;--tgt:#ff9a5c;--act:#5fd3c4;--on:#101918;--bar:#3d5450;--adj:#8a5231;--bad:#ff8f85}}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
@@ -33,9 +33,11 @@ svg{display:block;width:100%}.mini{position:relative;height:124px;margin:10px 0}
 .blk .row{grid-column:1/-1}.blk .row button{flex:1;padding:6px}
 .ivl{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin-bottom:10px}
 #msg{position:sticky;top:0;z-index:2;background:var(--bad);color:var(--bg);padding:10px 14px;margin:-16px -16px 14px;font-weight:600}
-.big{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 4px}
+.big{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 4px}
 .big span,.sm span{display:block;color:var(--mut);font-size:15px}
-.big b{font-size:clamp(64px,21vw,150px);line-height:1;letter-spacing:-.04em}
+.big b{display:block;font-size:clamp(40px,13vw,104px);line-height:1.05;letter-spacing:-.04em}.big span{font-size:clamp(13px,3.5vw,15px);white-space:nowrap}.big i{font-style:normal;font-weight:600;font-size:clamp(15px,4.2vw,22px)}
+.leg{display:flex;flex-wrap:wrap;gap:4px 16px;margin:8px 0;font-size:14px;color:var(--mut)}.leg i{display:inline-block;width:18px;height:12px;margin-right:6px;vertical-align:-1px}
+.lz{background:var(--soft);border-top:2px dashed var(--ink)}.la{background:var(--adj)}.li{height:3px!important;background:var(--act);vertical-align:4px!important}
 #rT{color:var(--tgt)}#rP{color:var(--act)}
 .sm{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}.sm b{font-size:clamp(20px,6.4vw,34px)}
 #rChart{height:150px}
@@ -83,10 +85,12 @@ svg{display:block;width:100%}.mini{position:relative;height:124px;margin:10px 0}
 <section id="ride" hidden>
   <div class="row sp"><h1 id="rN" style="font-size:20px"></h1><button id="rX">Beenden</button></div>
   <p class="mut" id="rS" role="status"></p>
-  <div class="big"><div><span id="rTL">Soll-Watt</span><b id="rT">–</b></div><div><span>Ist-Watt</span><b id="rP">–</b></div></div>
+  <div class="big"><div><span>Ziel laut Profil</span><b id="rZ">–</b><i id="rZf"></i></div><div><span id="rTL">Angepasst</span><b id="rT">–</b><i id="rTf"></i></div><div><span>Deine Leistung</span><b id="rP">–</b><i id="rPf"></i></div></div>
+  <p id="rH" class="mut" hidden></p>
   <div class="sm"><div><span>Block</span><b id="rL">–</b></div><div><span>Gesamt</span><b id="rG">–</b></div><div><span>Kadenz</span><b id="rC">–</b></div><div><span>Ø Watt</span><b id="rA">–</b></div></div>
   <svg id="rChart" preserveAspectRatio="none" aria-hidden="true"></svg>
-  <p id="rNx"></p>
+  <div class="leg"><span><i class="lz"></i>Ziel laut Profil</span><span><i class="la"></i>Angepasst</span><span><i class="li"></i>Deine Leistung</span></div>
+  <p id="rNx" style="white-space:pre-line"></p>
   <div class="ctl"><button class="pri" id="go">Start</button><button id="bk" aria-label="Block zurück">Zurück</button><button id="dn" aria-label="Intensität 5 Prozent senken">−5 %</button><button id="up" aria-label="Intensität 5 Prozent erhöhen">+5 %</button><button id="nx" aria-label="Block überspringen">Weiter</button></div>
 </section>
 </main>
@@ -128,6 +132,21 @@ function chart(el,bl,k=1,t=0,trace=[],head=1.08){
   if(trace.length>1)h+=`<polyline points="${trace.map(p=>X(p[0])+','+Y(p[1])).join(' ')}" fill="none" stroke="var(--act)" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
   if(t)h+=`<path d="M${X(t)} 0V100" stroke="var(--tgt)" stroke-width="3" vector-effect="non-scaling-stroke"/>`;
   el.setAttribute('viewBox','0 0 1000 100');el.innerHTML=h}
+function rideChart(){ // Ziel bleibt stehen, Anpassung gilt erst ab dem Moment der Änderung
+  const bl=R.p.blocks,T=total(bl),H=R.hist,seg=[];let s=0;
+  for(const b of bl){const e=s+b.d,w=t=>b.a+(b.b-b.a)*(t-s)/b.d;
+    H.forEach((h,i)=>{const x=Math.max(s,h.t),y=Math.min(e,H[i+1]?H[i+1].t:T);if(y<=x)return;const p=w(x)*h.k,q=w(y)*h.k,pts=[[x,Math.min(maxW,p)]];
+      if((p-maxW)*(q-maxW)<0)pts.push([x+(y-x)*(maxW-p)/(q-p),maxW]);pts.push([y,Math.min(maxW,q)]);seg.push(pts)});s=e}
+  const M=Math.max(100,...bl.map(b=>Math.max(b.a,b.b)),...seg.flat().map(p=>p[1]),...R.trace.map(p=>p[1]))*1.08,X=t=>(t/T*1000).toFixed(1),Y=w=>(100-w/M*100).toFixed(1);
+  let fill='',top='';s=0;
+  for(const b of bl){fill+=`M${X(s)} 100V${Y(b.a)}L${X(s+b.d)} ${Y(b.b)}V100Z`;top+=(s?'L':'M')+`${X(s)} ${Y(b.a)}L${X(s+b.d)} ${Y(b.b)}`;s+=b.d}
+  const V='vector-effect="non-scaling-stroke"';
+  let h=`<path d="${fill}" fill="var(--soft)"/><path d="${seg.map(p=>`M${X(p[0][0])} 100`+p.map(q=>`L${X(q[0])} ${Y(q[1])}`).join('')+'V100Z').join('')}" fill="var(--adj)"/>`;
+  s=0;for(const b of bl.slice(0,-1)){s+=b.d;h+=`<path d="M${X(s)} 100V${Y(Math.max(at(bl,s-1e-6).w,at(bl,s).w))}" stroke="var(--bg)" ${V}/>`}
+  h+=`<path d="${top}" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="5 4" ${V}/>`;
+  if(R.trace.length>1)h+=`<polyline points="${R.trace.map(p=>X(p[0])+','+Y(p[1])).join(' ')}" fill="none" stroke="var(--act)" stroke-width="2.5" ${V}/>`;
+  if(R.t)h+=`<path d="M${X(R.t)} 0V100" stroke="var(--tgt)" stroke-width="3" ${V}/>`;
+  $('rChart').setAttribute('viewBox','0 0 1000 100');$('rChart').innerHTML=h}
 function labels(box,p){ // Werte über den Balken; schmale Balken hochkant, bei Platzmangel ausgedünnt
   box.querySelectorAll('span').forEach(x=>x.remove());const W=box.clientWidth,H=box.clientHeight,T=total(p.blocks),M=Math.max(100,...p.blocks.map(b=>Math.max(b.a,b.b)))*1.35;let s=0,end=0;
   for(const b of p.blocks){const w=b.d/T*W,tx=(b.a===b.b?b.a:b.a+'–'+b.b)+(isP(p)?'%':''),len=tx.length*7.2,v=len>w-2,half=(v?14:len)/2,c=Math.min(W-half,Math.max(half,(s+b.d/2)/T*W));s+=b.d;
@@ -206,7 +225,7 @@ async function push(w){if(!tr.ready||tr.busy||w===null||w===tr.sent)return;if(tr
 /* ---------- Training ---------- */
 let R=null,lock=null;
 function openRide(p){if(isP(p)&&!ftp){msg('Trage zuerst oben deinen FTP ein.');$('ftp').focus();return}
-  R={src:p,p:{name:p.name,blocks:watts(p)},t:0,k:1,run:false,done:false,last:0,trace:[],sum:0,n:0,sec:-1};$('rN').textContent=p.name;$('rS').textContent=$('st').textContent;ui();show('ride')}
+  R={src:p,p:{name:p.name,blocks:watts(p)},t:0,k:1,hist:[{t:0,k:1}],run:false,done:false,last:0,trace:[],sum:0,n:0,sec:-1};$('rN').textContent=p.name;$('rS').textContent=$('st').textContent;ui();show('ride')}
 async function wake(){try{if(R&&R.run&&!document.hidden)lock=await navigator.wakeLock.request('screen')}catch{}}
 document.addEventListener('visibilitychange',wake);
 function pause(){if(R&&R.run){R.run=false;ui()}if(lock){lock.release().catch(()=>{});lock=null}}
@@ -221,18 +240,24 @@ function tick(){const now=performance.now();
     ui()}}
 setInterval(()=>{if(tr.mode==='sim'){const g=tr.sent??0;tr.simP+=(g-tr.simP)*.2;tr.power=g?Math.max(0,Math.round(tr.simP+(Math.random()-.5)*6)):0;tr.cad=g?Math.round(87+Math.random()*4):0}tick()},250);
 function ui(){if(!R)return;const bl=R.p.blocks,a=at(bl,R.t),n=a&&bl[a.i+1];
-  $('rT').textContent=R.done?'–':R.started&&!R.run?Math.min(EASY,maxW):goal();$('rP').textContent=tr.power??'–';$('rC').textContent=tr.cad===null?'–':Math.round(tr.cad);
-  const pc=w=>Math.round(w*R.k/ftp*100);$('rTL').textContent='Soll-Watt'+(isP(R.src)&&a&&(R.run||!R.started)?' ('+pc(a.w)+' %)':'');
+  const f=w=>ftp?Math.round(w/ftp*100)+' % FTP':'',g=goal(),low=Math.min(EASY,maxW),cap=a&&a.w*R.k>maxW;
+  $('rZ').textContent=a?Math.round(a.w):'–';$('rZf').textContent=a?f(a.w):'';
+  $('rTL').textContent='Angepasst: '+Math.round(R.k*100)+' %';$('rT').textContent=a?g:'–';$('rTf').textContent=a?f(g):'';
+  $('rP').textContent=tr.power??'–';$('rPf').textContent=tr.power===null?'':f(tr.power);$('rC').textContent=tr.cad===null?'–':Math.round(tr.cad);
+  const note=R.started&&!R.run&&!R.done?'Pause: Der Kickr steht auf '+low+' W.':cap?'Auf deine Obergrenze von '+maxW+' W begrenzt.':'';$('rH').textContent=note;$('rH').hidden=!note;
   $('rL').textContent=fmt(a?a.left:0);$('rG').textContent=fmt(total(bl)-R.t);$('rA').textContent=R.n?Math.round(R.sum/R.n):'–';
-  $('rNx').textContent=(R.done?'Geschafft! Der Kickr steht zum Ausrollen auf '+Math.min(EASY,maxW)+' W.':n?'Danach: '+fmt(n.d)+' mit '+wt({a:Math.min(maxW,Math.round(n.a*R.k)),b:Math.min(maxW,Math.round(n.b*R.k))})+(isP(R.src)?' ('+wt({a:pc(n.a),b:pc(n.b)},' %')+' FTP)':''):'Letzter Block')+(R.k!==1?' (Intensität '+Math.round(R.k*100)+' %)':'');
+  const rd=(k,m)=>{const o={a:Math.min(m,Math.round(n.a*k)),b:Math.min(m,Math.round(n.b*k))};return wt(o)+(ftp?' ('+wt({a:Math.round(o.a/ftp*100),b:Math.round(o.b/ftp*100)},' % FTP')+')':'')};
+  let nx='Letzter Block';if(R.done)nx='Geschafft! Der Kickr steht zum Ausrollen auf '+low+' W.';else if(n){const z=rd(1,1/0),j=rd(R.k,maxW);nx='Danach '+fmt(n.d)+': Ziel '+z+(z===j?'':'\nAngepasst '+j)}
+  $('rNx').textContent=nx;
   $('go').textContent=R.run?'Pause':R.done?'Noch mal':R.started?'Weiterfahren':'Start';for(const i of['bk','nx','up','dn'])$(i).disabled=R.done;
-  chart($('rChart'),bl,R.k,R.t,R.trace)}
+  rideChart()}
 $('go').onclick=()=>{if(R.run){pause();return tick()}if(R.done)openRide(R.src);if(!tr.ready)return msg('Verbinde zuerst den Kickr oder starte den Testmodus auf der Startseite.');
   msg('');R.run=R.started=true;R.last=performance.now();wake();tick()};
-const jump=t=>{R.t=t;R.trace=R.trace.filter(p=>p[0]<=t);R.sec=-1;if(t>=total(R.p.blocks)){R.done=true;pause()}tick()};
+const mark=()=>{R.hist=R.hist.filter(h=>h.t<R.t);R.hist.push({t:R.hist.length?R.t:0,k:R.k})};
+const jump=t=>{R.t=t;mark();R.trace=R.trace.filter(p=>p[0]<=t);R.sec=-1;if(t>=total(R.p.blocks)){R.done=true;pause()}tick()};
 $('nx').onclick=()=>{const a=at(R.p.blocks,R.t);if(a)jump(a.start+R.p.blocks[a.i].d)};
 $('bk').onclick=()=>{const a=at(R.p.blocks,R.t);if(a)jump(R.t-a.start>3||!a.i?a.start:a.start-R.p.blocks[a.i-1].d)};
-const inten=d=>{R.k=Math.max(.5,Math.min(1.5,Math.round((R.k+d)*100)/100));tick()};
+const inten=d=>{R.k=Math.max(.5,Math.min(1.5,Math.round((R.k+d)*100)/100));mark();tick()};
 $('up').onclick=()=>inten(.05);$('dn').onclick=()=>inten(-.05);
 $('rX').onclick=async()=>{if(R.run&&!confirm('Training beenden?'))return;const s=R.started;pause();R=null;show('home');
   if(s)for(let i=0;i<20&&tr.ready&&!R&&tr.sent!==Math.min(EASY,maxW);i++){await push(Math.min(EASY,maxW));await new Promise(r=>setTimeout(r,250))}};
