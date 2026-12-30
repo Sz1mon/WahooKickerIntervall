@@ -33,9 +33,11 @@ svg{display:block;width:100%}.mini{position:relative;height:124px;margin:10px 0}
 .blk .row{grid-column:1/-1}.blk .row button{flex:1;padding:6px}
 .ivl{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin-bottom:10px}
 #msg{position:sticky;top:0;z-index:2;background:var(--bad);color:var(--bg);padding:10px 14px;margin:-16px -16px 14px;font-weight:600}
-.big{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 4px}
+.big{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 4px}
 .big span,.sm span{display:block;color:var(--mut);font-size:15px}
-.big b{display:block;font-size:clamp(40px,13vw,104px);line-height:1.05;letter-spacing:-.04em}.big span{font-size:clamp(13px,3.5vw,15px);white-space:nowrap}.big i{font-style:normal;font-weight:600;font-size:clamp(15px,4.2vw,22px)}
+.big b{display:block;font-size:clamp(60px,19vw,116px);line-height:1.05;letter-spacing:-.04em}.big span{font-size:clamp(13px,3.5vw,15px);white-space:nowrap}.big i{font-style:normal;font-weight:600;font-size:clamp(15px,4.2vw,22px)}
+#rK{margin-top:10px;padding:10px 14px;border-radius:8px;background:var(--soft)}#rK b{display:block;font-size:clamp(18px,5vw,24px);line-height:1.25}#rK span{font-size:15px;color:var(--mut)}#rK.on{background:var(--adj)}#rK.on span{color:var(--ink)}
+.chk{display:flex;align-items:center;gap:10px;min-height:46px;font-size:16px;color:var(--ink)}.chk input{width:22px;min-height:22px;margin:0;accent-color:var(--act)}
 .leg{display:flex;flex-wrap:wrap;gap:4px 16px;margin:8px 0;font-size:14px;color:var(--mut)}.leg i{display:inline-block;width:18px;height:12px;margin-right:6px;vertical-align:-1px}
 .lz{background:var(--soft);border-top:2px dashed var(--ink)}.la{background:var(--adj)}.li{height:3px!important;background:var(--act);vertical-align:4px!important}
 #rT{color:var(--tgt)}#rP{color:var(--act)}
@@ -61,6 +63,7 @@ svg{display:block;width:100%}.mini{position:relative;height:124px;margin:10px 0}
   <h2>Einstellungen</h2>
   <label style="max-width:240px">Obergrenze in Watt<input id="max" type="number" inputmode="numeric" min="50" max="1500"></label>
   <p class="mut">Mehr als diesen Wert schickt die App nie an den Kickr.</p>
+  <div class="row"><label class="chk"><input type="checkbox" id="vo">Ansagen vor Intervallwechsel</label><button id="voT">Ansage testen</button></div>
   <div class="row"><button id="exp">Profile sichern</button><button id="imp">Profile laden</button><input id="file" type="file" accept=".json,application/json" hidden></div>
 </section>
 
@@ -85,7 +88,8 @@ svg{display:block;width:100%}.mini{position:relative;height:124px;margin:10px 0}
 <section id="ride" hidden>
   <div class="row sp"><h1 id="rN" style="font-size:20px"></h1><button id="rX">Beenden</button></div>
   <p class="mut" id="rS" role="status"></p>
-  <div class="big"><div><span>Ziel laut Profil</span><b id="rZ">–</b><i id="rZf"></i></div><div><span id="rTL">Angepasst</span><b id="rT">–</b><i id="rTf"></i></div><div><span>Deine Leistung</span><b id="rP">–</b><i id="rPf"></i></div></div>
+  <div id="rK"><b id="rKt"></b><span id="rKs"></span></div>
+  <div class="big"><div><span>Soll</span><b id="rT">–</b><i id="rTf"></i></div><div><span>Ist</span><b id="rP">–</b><i id="rPf"></i></div></div>
   <p id="rH" class="mut" hidden></p>
   <div class="sm"><div><span>Block</span><b id="rL">–</b></div><div><span>Gesamt</span><b id="rG">–</b></div><div><span>Kadenz</span><b id="rC">–</b></div><div><span>Ø Watt</span><b id="rA">–</b></div></div>
   <svg id="rChart" preserveAspectRatio="none" aria-hidden="true"></svg>
@@ -222,6 +226,19 @@ $('con').onclick=async()=>{if(tr.mode==='ble')return off();
 $('sim').onclick=()=>{if(tr.mode==='sim')return off();if(tr.mode)off();tr.mode='sim';tr.ready=true;status('Testmodus: simulierter Kickr');msg('')};
 async function push(w){if(!tr.ready||tr.busy||w===null||w===tr.sent)return;if(tr.mode==='sim'){tr.sent=w;return}
   tr.busy=true;try{await cmd([5,w&255,w>>8&255]);tr.sent=w;tr.fail=0}catch(e){tr.fail=(tr.fail||0)+1;if(tr.fail>=3&&tr.ready){tr.fail=0;pause();msg(e.message+' Das Training ist pausiert.',true)}}finally{tr.busy=false}}
+/* ---------- Ansagen ---------- */
+let voice=load('wp.voice',true),utt=null;const syn=window.speechSynthesis;
+function say(t,vol=1){if(!syn)return;try{const v=syn.getVoices().filter(v=>/^en/i.test(v.lang)),pick=v.find(v=>v.localService&&/US|GB/i.test(v.lang))||v.find(v=>v.localService)||v[0];
+  if(syn.speaking||syn.pending)syn.cancel();utt=new SpeechSynthesisUtterance(t);utt.lang=pick?pick.lang:'en-US';if(pick)utt.voice=pick;utt.rate=1.1;utt.volume=vol;syn.speak(utt)}catch{}}
+if(syn)syn.getVoices(); // Stimmen vorladen
+// 1 = nächster Block schwerer, -1 = leichter oder Trainingsende, 0 = gleich
+function change(bl,i){const b=bl[i],n=bl[i+1];if(!n)return -1;return Math.sign(n.a-b.b)||Math.sign(n.a+n.b-b.a-b.b)}
+function cue(t0,t1){if(!voice)return;const bl=R.p.blocks,a=at(bl,t0),b=at(bl,t1);if(!a)return;const c=change(bl,a.i);
+  if(!b||b.i!==a.i){if(b&&c>0)say('Go!');return}
+  const L=c>0?[[10,'Get ready'],[3,'Three'],[2,'Two'],[1,'One']]:c<0?[[5,'5 seconds to go']]:[];let x=null;
+  for(const[s,t]of L)if(bl[a.i].d>s&&a.left>s&&b.left<=s)x=t;if(x)say(x)}
+$('vo').checked=voice;$('vo').onchange=e=>{voice=e.target.checked;save('wp.voice',voice)};
+$('voT').onclick=()=>{if(!syn)return msg('Dieser Browser kann keine Sprachausgabe.');say('Get ready. Three, two, one, go!')};
 /* ---------- Training ---------- */
 let R=null,lock=null;
 function openRide(p){if(isP(p)&&!ftp){msg('Trage zuerst oben deinen FTP ein.');$('ftp').focus();return}
@@ -233,7 +250,7 @@ const goal=()=>{if(!R)return null;const a=at(R.p.blocks,R.t);return a?Math.max(0
 function tick(){const now=performance.now();
   if(tr.mode==='ble'&&now-tr.seen>4000)tr.power=null;
   if(R){
-    if(R.run){R.t+=Math.min(10,(now-R.last)/1000);R.last=now;
+    if(R.run){const t0=R.t;R.t+=Math.min(10,(now-R.last)/1000);R.last=now;cue(t0,R.t);
       const s=Math.floor(R.t);if(s!==R.sec&&tr.power!==null){R.sec=s;R.trace.push([R.t,tr.power]);R.sum+=tr.power;R.n++}
       if(R.t>=total(R.p.blocks)){R.t=total(R.p.blocks);R.done=true;pause()}}
     if(R.run)push(goal());else if(R.started)push(Math.min(EASY,maxW));
@@ -241,8 +258,9 @@ function tick(){const now=performance.now();
 setInterval(()=>{if(tr.mode==='sim'){const g=tr.sent??0;tr.simP+=(g-tr.simP)*.2;tr.power=g?Math.max(0,Math.round(tr.simP+(Math.random()-.5)*6)):0;tr.cad=g?Math.round(87+Math.random()*4):0}tick()},250);
 function ui(){if(!R)return;const bl=R.p.blocks,a=at(bl,R.t),n=a&&bl[a.i+1];
   const f=w=>ftp?Math.round(w/ftp*100)+' % FTP':'',g=goal(),low=Math.min(EASY,maxW),cap=a&&a.w*R.k>maxW;
-  $('rZ').textContent=a?Math.round(a.w):'–';$('rZf').textContent=a?f(a.w):'';
-  $('rTL').textContent='Angepasst: '+Math.round(R.k*100)+' %';$('rT').textContent=a?g:'–';$('rTf').textContent=a?f(g):'';
+  const on=R.k!==1;$('rK').className=on?'on':'';$('rKt').textContent=on?'Intensität auf '+Math.round(R.k*100)+' % angepasst':'Intensität 100 %';
+  $('rKs').textContent=on&&a?'Ziel laut Profil: '+Math.round(a.w)+' W'+(ftp?' ('+f(a.w)+')':''):'Wie im Profil geplant';
+  $('rT').textContent=a?g:'–';$('rTf').textContent=a?f(g):'';
   $('rP').textContent=tr.power??'–';$('rPf').textContent=tr.power===null?'':f(tr.power);$('rC').textContent=tr.cad===null?'–':Math.round(tr.cad);
   const note=R.started&&!R.run&&!R.done?'Pause: Der Kickr steht auf '+low+' W.':cap?'Auf deine Obergrenze von '+maxW+' W begrenzt.':'';$('rH').textContent=note;$('rH').hidden=!note;
   $('rL').textContent=fmt(a?a.left:0);$('rG').textContent=fmt(total(bl)-R.t);$('rA').textContent=R.n?Math.round(R.sum/R.n):'–';
@@ -252,6 +270,7 @@ function ui(){if(!R)return;const bl=R.p.blocks,a=at(bl,R.t),n=a&&bl[a.i+1];
   $('go').textContent=R.run?'Pause':R.done?'Noch mal':R.started?'Weiterfahren':'Start';for(const i of['bk','nx','up','dn'])$(i).disabled=R.done;
   rideChart()}
 $('go').onclick=()=>{if(R.run){pause();return tick()}if(R.done)openRide(R.src);if(!tr.ready)return msg('Verbinde zuerst den Kickr oder starte den Testmodus auf der Startseite.');
+  if(voice&&!R.started)say(' ',0); // Sprachausgabe durch den Klick freischalten
   msg('');R.run=R.started=true;R.last=performance.now();wake();tick()};
 const mark=()=>{R.hist=R.hist.filter(h=>h.t<R.t);R.hist.push({t:R.hist.length?R.t:0,k:R.k})};
 const jump=t=>{R.t=t;mark();R.trace=R.trace.filter(p=>p[0]<=t);R.sec=-1;if(t>=total(R.p.blocks)){R.done=true;pause()}tick()};
