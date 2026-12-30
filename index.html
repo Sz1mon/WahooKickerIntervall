@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#14201f">
-<title>Wattprofil</title>
+<title>Cooking Stars Intervall</title>
 <style>
 :root{--bg:#eef2f0;--card:#fff;--ink:#14201f;--mut:#566663;--line:#cfd9d6;--soft:#dde6e3;--tgt:#b8430f;--act:#0b6b63;--on:#fff;--bar:#b9c9c4;--bad:#a8201a}
 @media(prefers-color-scheme:dark){:root{--bg:#101918;--card:#182423;--ink:#edf3f1;--mut:#9db0ac;--line:#2f403d;--soft:#233331;--tgt:#ff9a5c;--act:#5fd3c4;--on:#101918;--bar:#3d5450;--bad:#ff8f85}}
@@ -24,7 +24,11 @@ label{display:block;font-size:13px;color:var(--mut)}label input{color:var(--ink)
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sp{justify-content:space-between}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:10px}
 .card h3{margin:0;font-size:17px;overflow-wrap:anywhere}
-svg{display:block;width:100%}.mini{height:56px;margin:10px 0}.prev{height:120px;margin:12px 0}
+svg{display:block;width:100%}.mini{position:relative;height:124px;margin:10px 0}.mini svg{height:100%}
+.mini span{position:absolute;transform:translateX(-50%);font-size:12px;line-height:14px;font-weight:600;white-space:nowrap}
+.mini span.v{writing-mode:vertical-rl;transform:translateX(-50%) rotate(180deg)}
+.tabs{display:grid;grid-template-columns:1fr 1fr;margin:20px 0 14px;border:1px solid var(--act);border-radius:8px;overflow:hidden}
+.tabs button{border:0;border-radius:0}.tabs button[aria-pressed=true]{background:var(--act);color:var(--on)}.tabs button:focus-visible{outline-offset:-4px}.prev{height:120px;margin:12px 0}
 .blk{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 .blk .row{grid-column:1/-1}.blk .row button{flex:1;padding:6px}
 .ivl{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin-bottom:10px}
@@ -44,10 +48,13 @@ svg{display:block;width:100%}.mini{height:56px;margin:10px 0}.prev{height:120px;
 <div id="msg" role="alert" hidden></div>
 
 <section id="home">
-  <h1>Wattprofil</h1>
+  <h1>Cooking Stars Intervall</h1>
   <p id="st" role="status">Nicht verbunden</p>
   <div class="row"><button class="pri" id="con">Kickr verbinden</button><button id="sim">Ohne Kickr testen</button></div>
-  <div class="row sp"><h2>Profile</h2><button id="neu">Neues Profil</button></div>
+  <div class="tabs" role="group" aria-label="Steuerung"><button id="vW">Watt</button><button id="vP">% FTP</button></div>
+  <div id="ftpBox" class="card"><label style="max-width:240px">Dein FTP in Watt<input id="ftp" type="number" inputmode="numeric" min="50" max="600" placeholder="z. B. 250"></label>
+  <p class="mut">Gilt für alle Profile in dieser Ansicht.</p></div>
+  <div class="row sp"><h2 id="lH">Profile</h2><button id="neu">Neues Profil</button></div>
   <div id="list"></div>
   <h2>Einstellungen</h2>
   <label style="max-width:240px">Obergrenze in Watt<input id="max" type="number" inputmode="numeric" min="50" max="1500"></label>
@@ -66,9 +73,9 @@ svg{display:block;width:100%}.mini{height:56px;margin:10px 0}.prev{height:120px;
   <div class="ivl">
     <label>Anzahl<input id="iN" type="number" inputmode="numeric" value="4"></label>
     <label>Belastung (min:s)<input id="iD" value="4:00"></label>
-    <label>Watt<input id="iW" type="number" inputmode="numeric" value="220"></label>
+    <label><span class="un">Watt</span><input id="iW" type="number" inputmode="numeric" value="220"></label>
     <label>Pause (min:s)<input id="iE" value="2:00"></label>
-    <label>Watt<input id="iV" type="number" inputmode="numeric" value="110"></label>
+    <label><span class="un">Watt</span><input id="iV" type="number" inputmode="numeric" value="110"></label>
   </div>
   <button id="iA">Intervalle anhängen</button>
 </section>
@@ -76,7 +83,7 @@ svg{display:block;width:100%}.mini{height:56px;margin:10px 0}.prev{height:120px;
 <section id="ride" hidden>
   <div class="row sp"><h1 id="rN" style="font-size:20px"></h1><button id="rX">Beenden</button></div>
   <p class="mut" id="rS" role="status"></p>
-  <div class="big"><div><span>Soll-Watt</span><b id="rT">–</b></div><div><span>Ist-Watt</span><b id="rP">–</b></div></div>
+  <div class="big"><div><span id="rTL">Soll-Watt</span><b id="rT">–</b></div><div><span>Ist-Watt</span><b id="rP">–</b></div></div>
   <div class="sm"><div><span>Block</span><b id="rL">–</b></div><div><span>Gesamt</span><b id="rG">–</b></div><div><span>Kadenz</span><b id="rC">–</b></div><div><span>Ø Watt</span><b id="rA">–</b></div></div>
   <svg id="rChart" preserveAspectRatio="none" aria-hidden="true"></svg>
   <p id="rNx"></p>
@@ -94,59 +101,77 @@ const B=(d,a,b=a)=>({d,a,b});
 let profiles=load('wp.profiles',[
   {name:'Erster Test',blocks:[B(60,80),B(60,100),B(60,100,130),B(60,80)]},
   {name:'4 × 4 Minuten',blocks:[B(600,100,160),...Array.from({length:4},()=>[B(240,220),B(120,110)]).flat(),B(300,120,80)]}]);
-let maxW=load('wp.max',400);
+let maxW=load('wp.max',400),ftp=load('wp.ftp',null),view=load('wp.view','w')==='p'?'p':'w';
+const isP=p=>p.unit==='p';
+if(!load('wp.v2',false)){ // einmalig Beispiele für die %-Ansicht ergänzen
+  profiles.push({name:'Erster Test',unit:'p',blocks:[B(60,30),B(60,40),B(60,40,55),B(60,30)]},
+    {name:'4 × 4 Minuten',unit:'p',blocks:[B(600,50,75),...Array.from({length:4},()=>[B(240,105),B(120,55)]).flat(),B(300,60,40)]});
+  save('wp.profiles',profiles);save('wp.v2',true)}
+// Prozent-Profile in Watt umrechnen
+const watts=p=>isP(p)?p.blocks.map(b=>B(b.d,b.a*ftp/100,b.b*ftp/100)):p.blocks;
 /* ---------- Rechnen ---------- */
 const total=bl=>bl.reduce((s,b)=>s+b.d,0);
 function at(bl,t){let s=0;for(let i=0;i<bl.length;i++){const b=bl[i];if(t<s+b.d)return{i,start:s,left:s+b.d-t,w:b.a+(b.b-b.a)*(t-s)/b.d};s+=b.d}return null}
 const fmt=s=>{s=Math.max(0,Math.ceil(s-1e-6));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=String(s%60).padStart(2,'0');return h?h+':'+String(m).padStart(2,'0')+':'+x:m+':'+x};
 function dur(v){v=String(v).trim();const m=v.match(/^(\d+):([0-5]?\d)$/);if(m)return +m[1]*60+ +m[2];return /^\d+([.,]\d+)?$/.test(v)?Math.round(parseFloat(v.replace(',','.'))*60):NaN}
-const okW=w=>Number.isFinite(w)&&w>=0&&w<=1500, okD=d=>Number.isInteger(d)&&d>=1&&d<=36000;
-const okP=p=>p&&typeof p.name==='string'&&Array.isArray(p.blocks)&&p.blocks.length>0&&p.blocks.every(b=>b&&okD(b.d)&&okW(b.a)&&okW(b.b));
-const wt=b=>b.a===b.b?b.a+' W':b.a+' auf '+b.b+' W';
+const okD=d=>Number.isInteger(d)&&d>=1&&d<=36000;
+const okV=(v,u)=>Number.isFinite(v)&&v>=0&&v<=(u==='p'?300:1500);
+const okP=p=>p&&typeof p.name==='string'&&(p.unit===undefined||p.unit==='w'||p.unit==='p')&&Array.isArray(p.blocks)&&p.blocks.length>0&&p.blocks.every(b=>b&&okD(b.d)&&okV(b.a,p.unit)&&okV(b.b,p.unit));
+const wt=(b,u=' W')=>b.a===b.b?b.a+u:b.a+' auf '+b.b+u;
 /* ---------- Anzeige ---------- */
 let msgT;function msg(t,stay){clearTimeout(msgT);$('msg').textContent=t||'';$('msg').hidden=!t;if(t&&!stay)msgT=setTimeout(()=>msg(''),8000)}
-function show(v){for(const s of['home','edit','ride'])$(s).hidden=s!==v;scrollTo(0,0)}
-function chart(el,bl,k=1,t=0,trace=[]){
-  const T=total(bl)||1,M=Math.max(100,...bl.map(b=>Math.max(b.a,b.b)*k),...trace.map(p=>p[1]))*1.08,X=t=>(t/T*1000).toFixed(1),Y=w=>(100-w/M*100).toFixed(1);
+function show(v){for(const s of['home','edit','ride'])$(s).hidden=s!==v;if(v==='home')list();scrollTo(0,0)}
+function chart(el,bl,k=1,t=0,trace=[],head=1.08){
+  const T=total(bl)||1,M=Math.max(100,...bl.map(b=>Math.max(b.a,b.b)*k),...trace.map(p=>p[1]))*head,X=t=>(t/T*1000).toFixed(1),Y=w=>(100-w/M*100).toFixed(1);
   let s=0,h='';
   for(const b of bl){h+=`<path d="M${X(s)} 100V${Y(b.a*k)}L${X(s+b.d)} ${Y(b.b*k)}V100Z" fill="var(--bar)" stroke="var(--card)" stroke-width="1" vector-effect="non-scaling-stroke"/>`;s+=b.d}
   if(trace.length>1)h+=`<polyline points="${trace.map(p=>X(p[0])+','+Y(p[1])).join(' ')}" fill="none" stroke="var(--act)" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
   if(t)h+=`<path d="M${X(t)} 0V100" stroke="var(--tgt)" stroke-width="3" vector-effect="non-scaling-stroke"/>`;
   el.setAttribute('viewBox','0 0 1000 100');el.innerHTML=h}
+function labels(box,p){ // Werte über den Balken; schmale Balken hochkant, bei Platzmangel ausgedünnt
+  box.querySelectorAll('span').forEach(x=>x.remove());const W=box.clientWidth,H=box.clientHeight,T=total(p.blocks),M=Math.max(100,...p.blocks.map(b=>Math.max(b.a,b.b)))*1.35;let s=0,end=0;
+  for(const b of p.blocks){const w=b.d/T*W,tx=(b.a===b.b?b.a:b.a+'–'+b.b)+(isP(p)?'%':''),len=tx.length*7.2,v=len>w-2,half=(v?14:len)/2,c=Math.min(W-half,Math.max(half,(s+b.d/2)/T*W));s+=b.d;
+    if(c-half<end-.5)continue;end=c+half;const e=document.createElement('span');e.textContent=tx;if(v)e.className='v';e.style.left=c+'px';e.style.bottom=Math.min(H-(v?len:14),Math.max(b.a,b.b)/M*H+2)+'px';box.append(e)}}
 function btn(t,f,c){const b=document.createElement('button');b.textContent=t;b.onclick=f;if(c)b.className=c;return b}
 function list(){const L=$('list');L.textContent='';
-  if(!profiles.length){const p=document.createElement('p');p.textContent='Noch kein Profil. Lege oben eins an.';L.append(p)}
-  profiles.forEach((p,i)=>{const c=document.createElement('div');c.className='card';const h=document.createElement('h3');h.textContent=p.name;
-    const m=document.createElement('p');m.className='mut';const T=total(p.blocks);m.textContent=fmt(T)+' lang, im Schnitt '+Math.round(p.blocks.reduce((s,b)=>s+b.d*(b.a+b.b)/2,0)/T)+' W';
-    const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('class','mini');s.setAttribute('preserveAspectRatio','none');s.setAttribute('aria-hidden','true');chart(s,p.blocks);
-    const r=document.createElement('div');r.className='row';r.append(btn('Fahren',()=>openRide(p),'pri'),btn('Bearbeiten',()=>openEdit(i)),btn('Kopieren',()=>{profiles.splice(i+1,0,{name:(p.name+' Kopie').slice(0,60),blocks:p.blocks.map(b=>({...b}))});save('wp.profiles',profiles);list()}),
+  $('vW').setAttribute('aria-pressed',view==='w');$('vP').setAttribute('aria-pressed',view==='p');$('ftpBox').hidden=view!=='p';$('lH').textContent=view==='p'?'Profile in % FTP':'Profile in Watt';
+  if(!profiles.some(p=>isP(p)===(view==='p'))){const p=document.createElement('p');p.textContent='Noch kein Profil. Lege oben eins an.';L.append(p)}
+  profiles.forEach((p,i)=>{if(isP(p)!==(view==='p'))return;const c=document.createElement('div');c.className='card';const h=document.createElement('h3');h.textContent=p.name;
+    const m=document.createElement('p');m.className='mut';const T=total(p.blocks);const av=p.blocks.reduce((s,b)=>s+b.d*(b.a+b.b)/2,0)/T;m.textContent=fmt(T)+' lang, im Schnitt '+Math.round(av)+(isP(p)?' %'+(ftp?' = '+Math.round(av*ftp/100)+' W':''):' W');
+    const s=document.createElementNS('http://www.w3.org/2000/svg','svg');const x=document.createElement('div');x.className='mini';x.append(s);s.setAttribute('preserveAspectRatio','none');s.setAttribute('aria-hidden','true');chart(s,p.blocks,1,0,[],1.35);
+    const r=document.createElement('div');r.className='row';r.append(btn('Fahren',()=>openRide(p),'pri'),btn('Bearbeiten',()=>openEdit(i)),btn('Kopieren',()=>{profiles.splice(i+1,0,{name:(p.name+' Kopie').slice(0,60),unit:p.unit,blocks:p.blocks.map(b=>({...b}))});save('wp.profiles',profiles);list()}),
       btn('Löschen',()=>{if(confirm('Profil „'+p.name+'“ löschen?')){profiles.splice(i,1);save('wp.profiles',profiles);list()}}));
-    c.append(h,m,s,r);L.append(c)})}
+    c.append(h,m,x,r);L.append(c);labels(x,p)})}
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(!$('home').hidden)list()},150)});
+const setView=v=>{view=v;save('wp.view',v);list()};$('vW').onclick=()=>setView('w');$('vP').onclick=()=>setView('p');
+$('ftp').value=ftp??'';$('ftp').onchange=e=>{const v=Math.round(+e.target.value);if(v>=50&&v<=600){ftp=v;save('wp.ftp',v);msg('')}else msg('Der FTP muss zwischen 50 und 600 W liegen.');e.target.value=ftp??'';list()};
 /* ---------- Editor ---------- */
 let ed=null;
-function openEdit(i){ed={i,blocks:i<0?[B(300,100)]:profiles[i].blocks.map(b=>({...b}))};$('eN').value=i<0?'':profiles[i].name;blocks();show('edit')}
-function prev(){const v=ed.blocks.filter(b=>okD(b.d)&&okW(b.a)&&okW(b.b));chart($('eC'),v);const hi=Math.max(0,...v.map(b=>Math.max(b.a,b.b)));$('eI').textContent='Gesamtdauer '+fmt(total(v))+(hi>maxW?'. Achtung: über '+maxW+' W wird auf deine Obergrenze gekappt.':'')}
+function openEdit(i){const unit=i<0?view:isP(profiles[i])?'p':'w';if(!ed||ed.unit!==unit){$('iW').value=unit==='p'?105:220;$('iV').value=unit==='p'?55:110}
+  document.querySelectorAll('.un').forEach(x=>x.textContent=unit==='p'?'% FTP':'Watt');ed={i,unit,blocks:i<0?[B(300,unit==='p'?50:100)]:profiles[i].blocks.map(b=>({...b}))};$('eN').value=i<0?'':profiles[i].name;blocks();show('edit')}
+function prev(){const v=ed.blocks.filter(b=>okD(b.d)&&okV(b.a,ed.unit)&&okV(b.b,ed.unit));chart($('eC'),v);const top=Math.max(0,...v.map(b=>Math.max(b.a,b.b))),hi=ed.unit==='p'?Math.round(top*(ftp||0)/100):top;$('eI').textContent='Gesamtdauer '+fmt(total(v))+(ed.unit==='p'&&ftp?', höchster Wert '+top+' % = '+hi+' W':'')+(hi>maxW?'. Achtung: über '+maxW+' W wird auf deine Obergrenze gekappt.':'')}
 function blocks(){const L=$('eB');L.textContent='';
   ed.blocks.forEach((b,i)=>{const c=document.createElement('div');c.className='card blk';
     const f=(t,v,num,set)=>{const l=document.createElement('label');l.textContent=t;const n=document.createElement('input');n.value=v;if(num){n.type='number';n.inputMode='numeric'}n.oninput=()=>{set(n.value);prev()};l.append(n);return l};
     const num=v=>v===''?NaN:Math.round(+v);let e;
-    const s=f('Start-Watt',b.a,1,v=>{const flat=Object.is(b.a,b.b);b.a=num(v);if(flat){b.b=b.a;e.lastChild.value=v}});e=f('End-Watt',b.b,1,v=>b.b=num(v));
+    const s=f(ed.unit==='p'?'Start (% FTP)':'Start-Watt',b.a,1,v=>{const flat=Object.is(b.a,b.b);b.a=num(v);if(flat){b.b=b.a;e.lastChild.value=v}});e=f(ed.unit==='p'?'Ende (% FTP)':'End-Watt',b.b,1,v=>b.b=num(v));
     const r=document.createElement('div');r.className='row';const mv=(j)=>()=>{[ed.blocks[i],ed.blocks[j]]=[ed.blocks[j],ed.blocks[i]];blocks()};
     const u=btn('Hoch',mv(i-1)),d=btn('Runter',mv(i+1));u.disabled=!i;d.disabled=i===ed.blocks.length-1;
     r.append(u,d,btn('Doppeln',()=>{ed.blocks.splice(i+1,0,{...b});blocks()}),btn('Löschen',()=>{ed.blocks.splice(i,1);blocks()}));
     c.append(f('Dauer (min:s)',okD(b.d)?fmt(b.d).replace(/^(\d+):(\d\d):(\d\d)$/,(_,h,m,s)=>(+h*60+ +m)+':'+s):'',0,v=>b.d=dur(v)),s,e,r);L.append(c)});prev()}
-$('eA').onclick=()=>{const l=ed.blocks.at(-1);ed.blocks.push(l?B(l.d,l.b):B(300,100));blocks()};
+$('eA').onclick=()=>{const l=ed.blocks.at(-1);ed.blocks.push(l?B(l.d,l.b):B(300,ed.unit==='p'?50:100));blocks()};
 $('iA').onclick=()=>{const n=+$('iN').value,d=dur($('iD').value),e=dur($('iE').value),w=$('iW').value===''?NaN:Math.round(+$('iW').value),v=$('iV').value===''?NaN:Math.round(+$('iV').value);
-  if(!(Number.isInteger(n)&&n>0&&n<=50&&okD(d)&&okD(e)&&okW(w)&&okW(v)))return msg('Bitte die Intervallwerte prüfen, z. B. Dauer 4:00 und Watt 0 bis 1500.');
+  if(!(Number.isInteger(n)&&n>0&&n<=50&&okD(d)&&okD(e)&&okV(w,ed.unit)&&okV(v,ed.unit)))return msg('Bitte die Intervallwerte prüfen, z. B. Dauer 4:00 und '+rng()+'.');
   for(let i=0;i<n;i++)ed.blocks.push(B(d,w),B(e,v));blocks()};
+const rng=()=>ed.unit==='p'?'0 bis 300 % FTP':'0 bis 1500 Watt';
 $('eX').onclick=()=>show('home');
-$('eS').onclick=()=>{const p={name:$('eN').value.trim()||'Profil',blocks:ed.blocks};if(!okP(p))return msg('Bitte jeden Block ausfüllen: Dauer z. B. 5:00, Watt 0 bis 1500.');
-  if(ed.i<0)profiles.push(p);else profiles[ed.i]=p;save('wp.profiles',profiles);msg('');list();show('home')};
+$('eS').onclick=()=>{const p={name:$('eN').value.trim()||'Profil',unit:ed.unit,blocks:ed.blocks};if(!okP(p))return msg('Bitte jeden Block ausfüllen: Dauer z. B. 5:00, Werte '+rng()+'.');
+  if(ed.i<0)profiles.push(p);else profiles[ed.i]=p;save('wp.profiles',profiles);msg('');show('home')};
 $('neu').onclick=()=>openEdit(-1);
 $('max').value=maxW;$('max').onchange=e=>{const v=Math.round(+e.target.value);if(v>=50&&v<=1500){maxW=v;save('wp.max',v)}else msg('Die Obergrenze muss zwischen 50 und 1500 W liegen.');e.target.value=maxW};
-$('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(profiles,null,1)],{type:'application/json'}));a.download='wattprofile.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+$('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(profiles,null,1)],{type:'application/json'}));a.download='cooking-stars-profile.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
 $('imp').onclick=()=>$('file').click();
-$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const a=JSON.parse(await f.text());if(!Array.isArray(a)||!a.every(okP))throw 0;profiles.push(...a.map(p=>({name:p.name.slice(0,60),blocks:p.blocks.map(b=>B(b.d,b.a,b.b))})));save('wp.profiles',profiles);list()}catch{msg('Diese Datei enthält keine gültigen Profile.')}};
+$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const a=JSON.parse(await f.text());if(!Array.isArray(a)||!a.every(okP))throw 0;profiles.push(...a.map(p=>({name:p.name.slice(0,60),unit:p.unit||'w',blocks:p.blocks.map(b=>B(b.d,b.a,b.b))})));save('wp.profiles',profiles);list();const np=a.filter(isP).length;msg('Geladen: '+(a.length-np)+' in Watt, '+np+' in % FTP.')}catch{msg('Diese Datei enthält keine gültigen Profile.')}};
 /* ---------- Trainer: Bluetooth FTMS ---------- */
 const tr={mode:null,ready:false,dev:null,cp:null,power:null,cad:null,seen:0,sent:null,busy:false,wait:null,want:false,simP:0};
 function status(t){$('st').textContent=t;$('rS').textContent=t;$('con').textContent=tr.mode==='ble'?'Trennen':'Kickr verbinden';$('sim').textContent=tr.mode==='sim'?'Testmodus beenden':'Ohne Kickr testen'}
@@ -180,7 +205,8 @@ async function push(w){if(!tr.ready||tr.busy||w===null||w===tr.sent)return;if(tr
   tr.busy=true;try{await cmd([5,w&255,w>>8&255]);tr.sent=w;tr.fail=0}catch(e){tr.fail=(tr.fail||0)+1;if(tr.fail>=3&&tr.ready){tr.fail=0;pause();msg(e.message+' Das Training ist pausiert.',true)}}finally{tr.busy=false}}
 /* ---------- Training ---------- */
 let R=null,lock=null;
-function openRide(p){R={p,t:0,k:1,run:false,done:false,last:0,trace:[],sum:0,n:0,sec:-1};$('rN').textContent=p.name;$('rS').textContent=$('st').textContent;ui();show('ride')}
+function openRide(p){if(isP(p)&&!ftp){msg('Trage zuerst oben deinen FTP ein.');$('ftp').focus();return}
+  R={src:p,p:{name:p.name,blocks:watts(p)},t:0,k:1,run:false,done:false,last:0,trace:[],sum:0,n:0,sec:-1};$('rN').textContent=p.name;$('rS').textContent=$('st').textContent;ui();show('ride')}
 async function wake(){try{if(R&&R.run&&!document.hidden)lock=await navigator.wakeLock.request('screen')}catch{}}
 document.addEventListener('visibilitychange',wake);
 function pause(){if(R&&R.run){R.run=false;ui()}if(lock){lock.release().catch(()=>{});lock=null}}
@@ -196,11 +222,12 @@ function tick(){const now=performance.now();
 setInterval(()=>{if(tr.mode==='sim'){const g=tr.sent??0;tr.simP+=(g-tr.simP)*.2;tr.power=g?Math.max(0,Math.round(tr.simP+(Math.random()-.5)*6)):0;tr.cad=g?Math.round(87+Math.random()*4):0}tick()},250);
 function ui(){if(!R)return;const bl=R.p.blocks,a=at(bl,R.t),n=a&&bl[a.i+1];
   $('rT').textContent=R.done?'–':R.started&&!R.run?Math.min(EASY,maxW):goal();$('rP').textContent=tr.power??'–';$('rC').textContent=tr.cad===null?'–':Math.round(tr.cad);
+  const pc=w=>Math.round(w*R.k/ftp*100);$('rTL').textContent='Soll-Watt'+(isP(R.src)&&a&&(R.run||!R.started)?' ('+pc(a.w)+' %)':'');
   $('rL').textContent=fmt(a?a.left:0);$('rG').textContent=fmt(total(bl)-R.t);$('rA').textContent=R.n?Math.round(R.sum/R.n):'–';
-  $('rNx').textContent=(R.done?'Geschafft! Der Kickr steht zum Ausrollen auf '+Math.min(EASY,maxW)+' W.':n?'Danach: '+fmt(n.d)+' mit '+wt({a:Math.min(maxW,Math.round(n.a*R.k)),b:Math.min(maxW,Math.round(n.b*R.k))}):'Letzter Block')+(R.k!==1?' (Intensität '+Math.round(R.k*100)+' %)':'');
+  $('rNx').textContent=(R.done?'Geschafft! Der Kickr steht zum Ausrollen auf '+Math.min(EASY,maxW)+' W.':n?'Danach: '+fmt(n.d)+' mit '+wt({a:Math.min(maxW,Math.round(n.a*R.k)),b:Math.min(maxW,Math.round(n.b*R.k))})+(isP(R.src)?' ('+wt({a:pc(n.a),b:pc(n.b)},' %')+' FTP)':''):'Letzter Block')+(R.k!==1?' (Intensität '+Math.round(R.k*100)+' %)':'');
   $('go').textContent=R.run?'Pause':R.done?'Noch mal':R.started?'Weiterfahren':'Start';for(const i of['bk','nx','up','dn'])$(i).disabled=R.done;
   chart($('rChart'),bl,R.k,R.t,R.trace)}
-$('go').onclick=()=>{if(R.run){pause();return tick()}if(R.done)openRide(R.p);if(!tr.ready)return msg('Verbinde zuerst den Kickr oder starte den Testmodus auf der Startseite.');
+$('go').onclick=()=>{if(R.run){pause();return tick()}if(R.done)openRide(R.src);if(!tr.ready)return msg('Verbinde zuerst den Kickr oder starte den Testmodus auf der Startseite.');
   msg('');R.run=R.started=true;R.last=performance.now();wake();tick()};
 const jump=t=>{R.t=t;R.trace=R.trace.filter(p=>p[0]<=t);R.sec=-1;if(t>=total(R.p.blocks)){R.done=true;pause()}tick()};
 $('nx').onclick=()=>{const a=at(R.p.blocks,R.t);if(a)jump(a.start+R.p.blocks[a.i].d)};
@@ -209,7 +236,7 @@ const inten=d=>{R.k=Math.max(.5,Math.min(1.5,Math.round((R.k+d)*100)/100));tick(
 $('up').onclick=()=>inten(.05);$('dn').onclick=()=>inten(-.05);
 $('rX').onclick=async()=>{if(R.run&&!confirm('Training beenden?'))return;const s=R.started;pause();R=null;show('home');
   if(s)for(let i=0;i<20&&tr.ready&&!R&&tr.sent!==Math.min(EASY,maxW);i++){await push(Math.min(EASY,maxW));await new Promise(r=>setTimeout(r,250))}};
-list();status('Nicht verbunden');
+show('home');status('Nicht verbunden');
 </script>
 </body>
 </html>
